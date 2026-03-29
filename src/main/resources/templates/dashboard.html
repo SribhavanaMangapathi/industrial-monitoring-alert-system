@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Industrial Monitoring Dashboard</title>
+    <style>
+        :root {
+            --bg: #08141b;
+            --panel: rgba(9, 28, 38, 0.82);
+            --panel-strong: rgba(13, 38, 51, 0.95);
+            --ink: #edf6f8;
+            --muted: #98b2bc;
+            --line: rgba(126, 168, 182, 0.18);
+            --accent: #f08c2b;
+            --accent-dark: #ffbf73;
+            --ok: #24b47e;
+            --warn: #ffb020;
+            --danger: #e5484d;
+            --info: #4ea7ff;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: "Segoe UI", Tahoma, sans-serif;
+            background:
+                radial-gradient(circle at 15% 20%, rgba(240, 140, 43, 0.18), transparent 24%),
+                radial-gradient(circle at 85% 15%, rgba(78, 167, 255, 0.12), transparent 22%),
+                linear-gradient(140deg, #061017 0%, #0c1f29 42%, #12303f 100%);
+            color: var(--ink);
+            min-height: 100vh;
+        }
+
+        .page {
+            max-width: 1180px;
+            margin: 0 auto;
+            padding: 32px 20px 48px;
+        }
+
+        .hero {
+            display: grid;
+            grid-template-columns: 1.5fr 1fr;
+            gap: 20px;
+            align-items: stretch;
+            margin-bottom: 28px;
+        }
+
+        .hero-card,
+        .panel {
+            background: var(--panel);
+            border: 1px solid var(--line);
+            border-radius: 22px;
+            box-shadow: 0 24px 60px rgba(2, 10, 15, 0.35);
+            backdrop-filter: blur(8px);
+        }
+
+        .hero-card {
+            padding: 28px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hero-card::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, rgba(240, 140, 43, 0.08), transparent 45%);
+            pointer-events: none;
+        }
+
+        .eyebrow {
+            color: var(--accent-dark);
+            text-transform: uppercase;
+            font-size: 12px;
+            letter-spacing: 0.18em;
+            font-weight: 700;
+        }
+
+        h1 {
+            margin: 10px 0 12px;
+            font-size: clamp(2rem, 4vw, 3.5rem);
+            line-height: 1;
+            max-width: 11ch;
+        }
+
+        .lead {
+            color: var(--muted);
+            font-size: 1rem;
+            line-height: 1.6;
+            max-width: 640px;
+        }
+
+        .badge-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 18px;
+        }
+
+        .badge {
+            border-radius: 999px;
+            padding: 10px 14px;
+            background: rgba(240, 140, 43, 0.12);
+            color: #ffd7ab;
+            font-size: 0.9rem;
+            font-weight: 600;
+            border: 1px solid rgba(240, 140, 43, 0.2);
+        }
+
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 14px;
+            padding: 20px;
+        }
+
+        .stat {
+            border-radius: 18px;
+            padding: 18px;
+            background: linear-gradient(180deg, rgba(16, 44, 58, 0.9), rgba(9, 29, 39, 0.95));
+            border: 1px solid var(--line);
+        }
+
+        .stat-label {
+            font-size: 0.85rem;
+            color: var(--muted);
+            margin-bottom: 6px;
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #ffffff;
+        }
+
+        .section-grid {
+            display: grid;
+            grid-template-columns: 1.2fr 1fr;
+            gap: 20px;
+        }
+
+        .panel {
+            padding: 22px;
+            background: var(--panel-strong);
+        }
+
+        .panel h2 {
+            margin: 0 0 16px;
+            font-size: 1.3rem;
+            color: #f7fbfc;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            text-align: left;
+            padding: 12px 10px;
+            border-bottom: 1px solid var(--line);
+            font-size: 0.95rem;
+        }
+
+        th {
+            color: var(--muted);
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            font-size: 0.78rem;
+        }
+
+        .pill {
+            display: inline-block;
+            padding: 6px 10px;
+            border-radius: 999px;
+            color: #fff;
+            font-size: 0.8rem;
+            font-weight: 700;
+            letter-spacing: 0.03em;
+        }
+
+        .ACTIVE { background: var(--ok); }
+        .MAINTENANCE { background: var(--warn); }
+        .FAILED, .CRITICAL { background: var(--danger); }
+        .INACTIVE { background: #64748b; }
+        .HIGH { background: #ff7a1a; }
+        .MEDIUM { background: #d4a017; }
+        .LOW { background: #2f7d4a; }
+        .OPEN { background: var(--danger); }
+        .ACKNOWLEDGED { background: var(--info); }
+        .RESOLVED { background: var(--ok); }
+
+        .alert-card {
+            border: 1px solid var(--line);
+            border-radius: 18px;
+            padding: 16px;
+            margin-bottom: 14px;
+            background: linear-gradient(180deg, rgba(20, 51, 66, 0.85), rgba(10, 31, 41, 0.98));
+        }
+
+        .alert-top {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .alert-message {
+            margin: 0 0 10px;
+            line-height: 1.5;
+        }
+
+        .meta {
+            color: var(--muted);
+            font-size: 0.85rem;
+        }
+
+        @media (max-width: 900px) {
+            .hero,
+            .section-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="page">
+    <section class="hero">
+        <div class="hero-card">
+            <div class="eyebrow">Industrial Monitoring</div>
+            <h1>Live plant visibility with automated alerting.</h1>
+            <p class="lead">
+                This dashboard shows the current equipment fleet, active alert conditions, and a concise operations summary
+                powered by the Spring Boot backend.
+            </p>
+            <div class="badge-row">
+                <span class="badge">JWT-protected APIs</span>
+                <span class="badge">Threshold-based alerts</span>
+                <span class="badge">H2 demo database</span>
+            </div>
+        </div>
+        <div class="hero-card summary-grid">
+            <div class="stat">
+                <div class="stat-label">Total Equipment</div>
+                <div class="stat-value" th:text="${summary.totalEquipment}">0</div>
+            </div>
+            <div class="stat">
+                <div class="stat-label">Active Equipment</div>
+                <div class="stat-value" th:text="${summary.activeEquipment}">0</div>
+            </div>
+            <div class="stat">
+                <div class="stat-label">Total Alerts</div>
+                <div class="stat-value" th:text="${summary.totalAlerts}">0</div>
+            </div>
+            <div class="stat">
+                <div class="stat-label">Open Alerts</div>
+                <div class="stat-value" th:text="${summary.openAlerts}">0</div>
+            </div>
+        </div>
+    </section>
+
+    <section class="section-grid">
+        <div class="panel">
+            <h2>Equipment Fleet</h2>
+            <table>
+                <thead>
+                <tr>
+                    <th>Equipment ID</th>
+                    <th>Name</th>
+                    <th>Type</th>
+                    <th>Location</th>
+                    <th>Status</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="item : ${equipment}">
+                    <td th:text="${item.equipmentId}">PUMP-101</td>
+                    <td th:text="${item.equipmentName}">Pump-101</td>
+                    <td th:text="${item.equipmentType}">Pump</td>
+                    <td th:text="${item.location}">Plant 1 - Section A</td>
+                    <td>
+                        <span class="pill" th:classappend="' ' + ${item.status}" th:text="${item.status}">ACTIVE</span>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="panel">
+            <h2>Recent Alerts</h2>
+            <div th:if="${#lists.isEmpty(alerts)}" class="meta">No alerts have been generated yet.</div>
+            <div th:each="alert : ${alerts}" class="alert-card">
+                <div class="alert-top">
+                    <strong th:text="${alert.equipmentId}">PUMP-101</strong>
+                    <span class="pill" th:classappend="' ' + ${alert.severity}" th:text="${alert.severity}">HIGH</span>
+                </div>
+                <p class="alert-message" th:text="${alert.message}">Alert message</p>
+                <div class="badge-row">
+                    <span class="pill" th:classappend="' ' + ${alert.status}" th:text="${alert.status}">OPEN</span>
+                    <span class="badge" th:text="${alert.alertType}">THRESHOLD_BREACH</span>
+                </div>
+                <div class="meta" th:text="${'Triggered at: ' + alert.triggeredAt}">Triggered at</div>
+            </div>
+        </div>
+    </section>
+</div>
+</body>
+</html>
